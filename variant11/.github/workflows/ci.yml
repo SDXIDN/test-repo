@@ -1,0 +1,103 @@
+# ЛР9 — CI для SUT B (варіант 11): build → unit tests → integration tests.
+# Файл має лежати в корені репозиторію: .github/workflows/ci.yml
+# Якщо папка sut-b не в корені репозиторію, змініть SUT_DIR (наприклад, "group 4/variant11/sut-b").
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  SUT_DIR: sut-b
+  DB_HOST: localhost
+  DB_PORT: "5432"
+  DB_NAME: store_variant11_test
+  DB_USER: store_student
+  DB_PASSWORD: ci-password
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Compile (main + test sources)
+        run: cd "$SUT_DIR" && mvn -B -ntp test-compile
+      - name: Package (без тестів, вони в окремих jobs)
+        run: cd "$SUT_DIR" && mvn -B -ntp -DskipTests package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sut-b-jar
+          path: ${{ env.SUT_DIR }}/target/*.jar
+          if-no-files-found: error
+
+  unit-tests:
+    name: Unit tests
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Run unit tests (tag "unit", без БД)
+        run: cd "$SUT_DIR" && mvn -B -ntp test -Dgroups=unit
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: ${{ env.SUT_DIR }}/target/surefire-reports/
+          if-no-files-found: warn
+
+  integration-tests:
+    name: Integration tests
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: store_student
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: store_variant11_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U store_student -d store_variant11_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Apply DB migrations
+        env:
+          PGPASSWORD: ${{ env.DB_PASSWORD }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          for f in "$SUT_DIR"/migrations/V*.sql; do
+            psql -h "$DB_HOST" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Integration - перевірка підключення до БД (EnvironmentTest)
+        run: cd "$SUT_DIR" && mvn -B -ntp test -Dtest=EnvironmentTest
+      - name: Integration - regression suite (Testcontainers + PostgreSQL)
+        run: cd "$SUT_DIR" && mvn -B -ntp -Pregression test
+      - name: Upload integration test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-report
+          path: ${{ env.SUT_DIR }}/target/surefire-reports/
+          if-no-files-found: warn
