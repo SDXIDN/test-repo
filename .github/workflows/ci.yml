@@ -92,6 +92,8 @@ jobs:
           done
       - name: Integration - перевірка підключення до БД (EnvironmentTest)
         run: cd "$SUT_DIR" && mvn -B -ntp test -Dtest=EnvironmentTest
+      - name: Docker API version for Testcontainers
+        run: echo "api.version=1.44" > ~/.docker-java.properties
       - name: Integration - regression suite (Testcontainers + PostgreSQL)
         run: cd "$SUT_DIR" && mvn -B -ntp -Pregression test
       - name: Upload integration test report
