@@ -8,7 +8,7 @@ on:
   pull_request:
 
 env:
-  SUT_DIR: sut-b
+  SUT_DIR: variant11/sut-b
   DB_HOST: localhost
   DB_PORT: "5432"
   DB_NAME: store_variant11_test
