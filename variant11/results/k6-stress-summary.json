@@ -1,0 +1,14 @@
+{
+  "tool": "k6",
+  "profile": "stress",
+  "avg_ms": 0.5909171271042315,
+  "p95_ms": 1.13256,
+  "max_ms": 24.0039,
+  "requests": 17049,
+  "throughput_rps": 63.09079558365823,
+  "error_rate": 0,
+  "checks_rate": 1,
+  "iterations": 5683,
+  "thresholds_failed": false,
+  "failed_thresholds": []
+}

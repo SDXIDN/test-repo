@@ -43,7 +43,7 @@ create повертає збережену модель з ідентифіка�
 
 ```sql
 CREATE ROLE store_student LOGIN;
-\password store_student
+\password store_student student123
 CREATE DATABASE store_variant11_test OWNER store_student;
 ```
 
@@ -54,7 +54,7 @@ psql -h localhost -U store_student -d store_variant11_test -v ON_ERROR_STOP=1 -f
 psql -h localhost -U store_student -d store_variant11_test -v ON_ERROR_STOP=1 -f migrations/V2__add_indexes.sql
 ```
 
-Налаштуйте змінні середовища за `.env.example`; файл .env автоматично не читається. Пароль задайте через DB_PASSWORD.
+змінні середовища за `.env.example`; файл .env автоматично не читається. Пароль задайте через DB_PASSWORD.
 
 ```sh
 mvn compile
